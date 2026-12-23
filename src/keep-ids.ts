@@ -18,12 +18,17 @@ export function keepIds(next: Catalog, previous: PublishedCatalog): { catalog: C
   const oldSets = new Map(previous.sets.map((set) => [set.id, set]));
   const aliases = new Map<string, string>();
 
-  // The same place in the same set, in the same language, is the same printing under a new ID.
-  const place = (version: CatalogVersion) => JSON.stringify([version.setId, version.collectorNumber, version.language]);
+  // The same number in the same set and language is the same printing under a new ID. Yu-Gi-Oh! prints one
+  // number in several rarities, so the rarity decides first; it may differ when only one candidate is left.
+  // The set counts by its code, because a set whose name is corrected can get a new ID as well.
+  const codes = new Map([...previous.sets, ...next.sets].map(({ id, code }) => [id, code]));
+  const place = ({ setId, collectorNumber, language }: CatalogVersion) => JSON.stringify([codes.get(setId), collectorNumber, language]);
+  const exactPlace = (version: CatalogVersion) => place(version) + version.rarity;
   const oldIds = new Set(previous.versions.map(({ id }) => id));
   const added = new Map<string, CatalogVersion | null>();
   for (const version of next.versions) {
-    if (!oldIds.has(version.id)) added.set(place(version), added.has(place(version)) ? null : version);
+    if (oldIds.has(version.id)) continue;
+    for (const key of [place(version), exactPlace(version)]) added.set(key, added.has(key) ? null : version);
   }
 
   let changed = 0;
@@ -32,7 +37,7 @@ export function keepIds(next: Catalog, previous: PublishedCatalog): { catalog: C
   for (const old of previous.versions) {
     let now = versions.get(old.id);
     if (!now) {
-      now = added.get(place(old)) ?? undefined;
+      now = added.get(exactPlace(old)) ?? added.get(place(old)) ?? undefined;
       if (now) aliases.set(old.id, now.id);
       else dropped.push(old);
       if (!old.retired) changed += 1;

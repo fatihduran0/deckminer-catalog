@@ -6,6 +6,7 @@ This is not a card database for general use. The files hold only what DeckMiner 
 
 - Magic: The Gathering: [Scryfall](https://scryfall.com/docs/api)
 - Pokémon TCG: [TCGdex](https://tcgdex.dev)
+- Yu-Gi-Oh!: [YGOPRODeck](https://ygoprodeck.com/api-guide/)
 
 ## What is published
 
@@ -19,12 +20,12 @@ Phones store the IDs of the cards people own, so an ID never just disappears. If
 
 ## Working on it
 
-Node.js 22.18 or newer. `npm ci`, `npm run check`, `node src/build.ts mtg`.
+Node.js 22.18 or newer. `npm ci`, `npm run check`, `node src/build.ts mtg`. Run "Publish catalogs" with a game under `trial` to build only that game into a draft release.
 
 ## Legal
 
 DeckMiner is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 
-DeckMiner is not produced by, endorsed by, supported by, or affiliated with Nintendo, The Pokémon Company, Creatures, GAME FREAK, Scryfall or TCGdex. Card names are used only to identify cards.
+DeckMiner is not produced by, endorsed by, supported by, or affiliated with Nintendo, The Pokémon Company, Creatures, GAME FREAK, Konami, 4K Media, Scryfall, TCGdex or YGOPRODeck. Card names are used only to identify cards.
 
 Rights holder with a concern: please open an issue in this repository.

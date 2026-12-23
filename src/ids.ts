@@ -1,6 +1,6 @@
 /** What an ID belongs to: a card as players name it, one printing of it, or a set. */
 export type Kind = 'card' | 'version' | 'set';
-export type GameId = 'g_mtg' | 'g_pokemon';
+export type GameId = 'g_mtg' | 'g_pokemon' | 'g_yugioh';
 
 const PREFIX: Record<Kind, string> = { card: 'ci', version: 'cv', set: 'cs' };
 
@@ -35,7 +35,7 @@ function hash128(value: string): string {
 /**
  * DeckMiner's own ID for something a provider lists. It depends only on the provider's ID, so a
  * corrected name or number never moves the cards a player owns. Phones store these IDs: never change
- * this function. The same rule is in the app, in domain/cards/canonical-id.ts.
+ * this function.
  */
 export function deckminerId(kind: Kind, gameId: GameId, provider: string, externalId: string): string {
   const seed = `${provider.length}:${provider}|${externalId.length}:${externalId}`;

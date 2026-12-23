@@ -7,6 +7,12 @@ on:
   schedule:
     - cron: '41 4 * * 2'
   workflow_dispatch:
+    inputs:
+      trial:
+        description: 'Build one game into a draft release for a look, and publish nothing'
+        type: choice
+        options: ['', mtg, pokemon, yugioh]
+        default: ''
 
 concurrency:
   group: publish
@@ -18,6 +24,7 @@ permissions:
 
 env:
   GH_TOKEN: ${{ github.token }}
+  TRIAL: ${{ inputs.trial }}
 
 jobs:
   publish:
@@ -39,13 +46,21 @@ jobs:
 
       - name: Build Magic
         id: mtg
+        if: env.TRIAL == '' || env.TRIAL == 'mtg'
         continue-on-error: true
         run: node src/build.ts mtg
 
       - name: Build Pokémon
         id: pokemon
+        if: env.TRIAL == '' || env.TRIAL == 'pokemon'
         continue-on-error: true
         run: node src/build.ts pokemon
+
+      - name: Build Yu-Gi-Oh!
+        id: yugioh
+        if: env.TRIAL == '' || env.TRIAL == 'yugioh'
+        continue-on-error: true
+        run: node src/build.ts yugioh
 
       - name: Write the manifest
         id: manifest
@@ -55,8 +70,12 @@ jobs:
           node src/manifest.ts "$tag" >> "$GITHUB_OUTPUT"
           cat out/manifest.json
 
+      - name: Keep a trial build as a draft
+        if: env.TRIAL != ''
+        run: gh release create "trial-$TRIAL-$GITHUB_RUN_NUMBER" "out/$TRIAL.db.gz" "out/$TRIAL.json" --draft --title "Trial $TRIAL" --notes "Not published. Delete after a look."
+
       - name: Publish
-        if: steps.manifest.outputs.changed == 'true'
+        if: steps.manifest.outputs.changed == 'true' && env.TRIAL == ''
         run: |
           gh release create "$TAG" --draft --title "$TAG" --notes "Data files for the DeckMiner app. See the README." --target "$GITHUB_SHA"
           gh release upload "$TAG" out/*.db out/*.db.gz out/manifest.json
@@ -66,7 +85,7 @@ jobs:
 
       # Ten releases back is far more than any phone needs.
       - name: Remove old releases
-        if: steps.manifest.outputs.changed == 'true'
+        if: steps.manifest.outputs.changed == 'true' && env.TRIAL == ''
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[10:][] | .tag_name' |
             while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
@@ -76,7 +95,7 @@ jobs:
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/enable"
 
       - name: Report a game that could not be built
-        if: steps.mtg.outcome == 'failure' || steps.pokemon.outcome == 'failure'
+        if: steps.mtg.outcome == 'failure' || steps.pokemon.outcome == 'failure' || steps.yugioh.outcome == 'failure'
         run: |
-          echo "::error::Magic: ${{ steps.mtg.outcome }}, Pokémon: ${{ steps.pokemon.outcome }}. A game that failed kept its last file."
+          echo "::error::Magic: ${{ steps.mtg.outcome }}, Pokémon: ${{ steps.pokemon.outcome }}, Yu-Gi-Oh!: ${{ steps.yugioh.outcome }}. A game that failed kept its last file."
           exit 1

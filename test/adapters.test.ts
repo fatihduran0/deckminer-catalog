@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { checkCatalog } from '../src/check-catalog.ts';
 import { buildScryfallCatalog, readScryfallLine } from '../src/scryfall-catalog.ts';
 import { buildTcgdexCatalog, gameplayKey } from '../src/tcgdex-catalog.ts';
+import { buildYgoprodeckCatalog } from '../src/ygoprodeck-catalog.ts';
 
 const NONE = { sets: 0, cards: 0, versions: 0 };
 
@@ -77,6 +78,45 @@ describe('Pokémon catalog', () => {
   it('knows a Trainer by its name alone', () => {
     const potion = { id: 'a', localId: '1', name: 'Potion', category: 'Trainer', set: { id: 'base1' } };
     assert.equal(gameplayKey(potion), gameplayKey({ ...potion, id: 'b', name: 'potion ' }));
+  });
+});
+
+describe('Yu-Gi-Oh! catalog', () => {
+  const FIRST = 'Legend of Blue Eyes White Dragon';
+  const AGAIN = `${FIRST} (25th Anniversary Edition)`;
+  const sets = [
+    { set_name: FIRST, set_code: 'LOB', tcg_date: '2002-03-08' },
+    { set_name: AGAIN, set_code: 'LOB', tcg_date: '2023-04-20' },
+  ];
+  const print = (set_code: string, set_name: string, set_rarity = 'Ultra Rare', set_rarity_code = '(UR)') => ({ set_code, set_name, set_rarity, set_rarity_code });
+  const dragon = {
+    id: 89631139, name: 'Blue-Eyes White Dragon', type: 'Normal Monster', race: 'Dragon', attribute: 'LIGHT',
+    card_sets: [print('LOB-EN001', FIRST), print('LOB-EN001', AGAIN), print('LOB-EN001', AGAIN, 'Quarter Century Secret Rare', '(QCSR)'), print('LOB-DE001', FIRST)],
+  };
+
+  it('keeps rarities and a repeated set apart, under the number printed on the card', () => {
+    const catalog = buildYgoprodeckCatalog([dragon], sets, '');
+    assert.equal(new Set(catalog.versions.map(({ id }) => id)).size, 4);
+    assert.deepEqual(catalog.versions.map(({ collectorNumber, language, releasedAt }) => [collectorNumber, language, releasedAt.slice(0, 4)]),
+      [['LOB-EN001', 'en', '2002'], ['LOB-EN001', 'en', '2023'], ['LOB-EN001', 'en', '2023'], ['LOB-DE001', 'de', '2002']]);
+    assert.deepEqual([catalog.cards[0].category, catalog.cards[0].colors], ['Normal Monster — Dragon', ['LIGHT']]);
+    assert.deepEqual(checkCatalog(catalog, NONE), []);
+  });
+
+  it('drops notes written in place of a rarity', () => {
+    const { versions } = buildYgoprodeckCatalog([{ ...dragon, card_sets: [print('A-EN001', FIRST, 'European debut', ''), print('A-EN002', FIRST, 'PLatinum Secret Rare', '')] }], sets, '');
+    assert.deepEqual(versions.map(({ rarity }) => rarity), ['', 'Platinum Secret Rare']);
+  });
+
+  it('names spells and traps by their kind', () => {
+    const card = (type: string, race: string) => ({ id: 1, name: 'x', type, race, card_sets: [print('MRD-138', FIRST)] });
+    const [spell, trap] = [card('Spell Card', 'Quick-Play'), card('Trap Card', 'Normal')].map((one) => buildYgoprodeckCatalog([one], sets, '').cards[0]);
+    assert.deepEqual([spell.category, spell.colors, trap.category, trap.colors], ['Quick-Play Spell', ['SPELL'], 'Normal Trap', ['TRAP']]);
+  });
+
+  it('leaves out Rush Duel and cards never printed outside Asia', () => {
+    const catalog = buildYgoprodeckCatalog([{ ...dragon, card_sets: undefined }, { ...dragon, id: 2, card_sets: [print('RD/KP01-JP000', 'Rush')] }], sets, '');
+    assert.deepEqual([catalog.cards, catalog.versions, catalog.sets], [[], [], []]);
   });
 });
 

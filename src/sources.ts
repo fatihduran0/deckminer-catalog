@@ -1,6 +1,7 @@
 import type { Catalog, CatalogMinimums } from './model.ts';
 import { downloadScryfallCatalog } from './scryfall-catalog.ts';
 import { downloadTcgdexCatalog } from './tcgdex-catalog.ts';
+import { downloadYgoprodeckCatalog } from './ygoprodeck-catalog.ts';
 
 export interface Source {
   name: string;
@@ -25,6 +26,13 @@ export const SOURCES = {
     metadataApprovedOn: '2026-12-23',
     minimums: { sets: 150, cards: 8_000, versions: 17_000 },
     download: downloadTcgdexCatalog,
+  },
+  yugioh: {
+    name: 'YGOPRODeck',
+    url: 'https://ygoprodeck.com',
+    metadataApprovedOn: '2026-12-23',
+    minimums: { sets: 500, cards: 10_000, versions: 30_000 },
+    download: downloadYgoprodeckCatalog,
   },
 } as const satisfies Record<string, Source>;
 
