@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p previous out
           count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft | not)) | length')
-          if [ "$count" -gt 0 ]; then gh release download --dir previous; fi
+          if [ "$count" -gt 0 ]; then gh release download --pattern '*' --dir previous; fi
           ls -l previous
 
       - name: Build Magic
