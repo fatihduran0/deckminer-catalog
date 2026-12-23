@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: '41 4 * * 2'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the result. Off: only build, and keep the files with this run for a look'
+        type: boolean
+        default: true
 
 concurrency:
   group: publish
@@ -18,6 +23,7 @@ permissions:
 
 env:
   GH_TOKEN: ${{ github.token }}
+  TRIAL: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
 
 jobs:
   publish:
@@ -47,6 +53,11 @@ jobs:
         continue-on-error: true
         run: node src/build.ts pokemon
 
+      - name: Build Yu-Gi-Oh!
+        id: yugioh
+        continue-on-error: true
+        run: node src/build.ts yugioh
+
       - name: Write the manifest
         id: manifest
         run: |
@@ -55,8 +66,16 @@ jobs:
           node src/manifest.ts "$tag" >> "$GITHUB_OUTPUT"
           cat out/manifest.json
 
+      - name: Keep the files of a trial build
+        if: env.TRIAL == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: trial
+          path: out/*
+          retention-days: 1
+
       - name: Publish
-        if: steps.manifest.outputs.changed == 'true'
+        if: steps.manifest.outputs.changed == 'true' && env.TRIAL != 'true'
         run: |
           gh release create "$TAG" --draft --title "$TAG" --notes "Data files for the DeckMiner app. See the README." --target "$GITHUB_SHA"
           gh release upload "$TAG" out/*.db out/*.db.gz out/manifest.json
@@ -66,7 +85,7 @@ jobs:
 
       # Ten releases back is far more than any phone needs.
       - name: Remove old releases
-        if: steps.manifest.outputs.changed == 'true'
+        if: steps.manifest.outputs.changed == 'true' && env.TRIAL != 'true'
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[10:][] | .tag_name' |
             while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
@@ -76,7 +95,7 @@ jobs:
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/enable"
 
       - name: Report a game that could not be built
-        if: steps.mtg.outcome == 'failure' || steps.pokemon.outcome == 'failure'
+        if: steps.mtg.outcome == 'failure' || steps.pokemon.outcome == 'failure' || steps.yugioh.outcome == 'failure'
         run: |
-          echo "::error::Magic: ${{ steps.mtg.outcome }}, Pokémon: ${{ steps.pokemon.outcome }}. A game that failed kept its last file."
+          echo "::error::Magic: ${{ steps.mtg.outcome }}, Pokémon: ${{ steps.pokemon.outcome }}, Yu-Gi-Oh!: ${{ steps.yugioh.outcome }}. A game that failed kept its last file."
           exit 1

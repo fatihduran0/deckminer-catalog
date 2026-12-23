@@ -1,5 +1,5 @@
-// The app has the same two rules and the same examples (domain/cards). A change here breaks phones
-// in use: IDs are stored in collections, and search looks for names written this way.
+// A change here breaks phones in use: IDs are stored in collections, and search looks for names
+// written this way. The app tests the search rule with the same examples (domain/cards/search-text.ts).
 
 import assert from 'node:assert/strict';
 import { it } from 'node:test';

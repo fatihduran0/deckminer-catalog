@@ -18,8 +18,11 @@ export function keepIds(next: Catalog, previous: PublishedCatalog): { catalog: C
   const oldSets = new Map(previous.sets.map((set) => [set.id, set]));
   const aliases = new Map<string, string>();
 
-  // The same place in the same set, in the same language, is the same printing under a new ID.
-  const place = (version: CatalogVersion) => JSON.stringify([version.setId, version.collectorNumber, version.language]);
+  // The same number in the same set, in the same rarity and language, is the same printing under a new ID.
+  // The set counts by its code, because a set whose name is corrected can get a new ID as well.
+  const codes = new Map([...previous.sets, ...next.sets].map(({ id, code }) => [id, code]));
+  const place = ({ setId, collectorNumber, rarity, language }: CatalogVersion) =>
+    JSON.stringify([codes.get(setId), collectorNumber, rarity, language]);
   const oldIds = new Set(previous.versions.map(({ id }) => id));
   const added = new Map<string, CatalogVersion | null>();
   for (const version of next.versions) {

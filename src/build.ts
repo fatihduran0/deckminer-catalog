@@ -1,4 +1,4 @@
-// Builds one game's catalog: node src/build.ts <mtg|pokemon>
+// Builds one game's catalog: node src/build.ts <mtg|pokemon|yugioh>
 // Reads the last published files from previous/ and writes <game>.db and <game>.json to out/.
 // Exits with an error, writing nothing, when a download or a check fails.
 
