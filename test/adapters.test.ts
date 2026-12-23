@@ -103,6 +103,11 @@ describe('Yu-Gi-Oh! catalog', () => {
     assert.deepEqual(checkCatalog(catalog, NONE), []);
   });
 
+  it('drops notes written in place of a rarity', () => {
+    const { versions } = buildYgoprodeckCatalog([{ ...dragon, card_sets: [print('A-EN001', FIRST, 'European debut', ''), print('A-EN002', FIRST, 'PLatinum Secret Rare', '')] }], sets, '');
+    assert.deepEqual(versions.map(({ rarity }) => rarity), ['', 'Platinum Secret Rare']);
+  });
+
   it('names spells and traps by their kind', () => {
     const card = (type: string, race: string) => ({ id: 1, name: 'x', type, race, card_sets: [print('MRD-138', FIRST)] });
     const [spell, trap] = [card('Spell Card', 'Quick-Play'), card('Trap Card', 'Normal')].map((one) => buildYgoprodeckCatalog([one], sets, '').cards[0]);

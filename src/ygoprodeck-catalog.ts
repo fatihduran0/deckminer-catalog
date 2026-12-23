@@ -28,11 +28,18 @@ const OTHER_GAME = /^RD\//i;
 const LANGUAGES: Record<string, string> = { DE: 'de', FR: 'fr', IT: 'it', PT: 'pt', SP: 'es', JP: 'ja', KR: 'ko' };
 const languageOf = (setCode: string): string => LANGUAGES[/-([A-Z]{2})[A-Z]*\d/.exec(setCode)?.[1] ?? ''] ?? 'en';
 
+/** Some records say "New", "3" or "European debut" where the rarity belongs. Those have none. */
+function rarityOf(written: string): string {
+  const rarity = written.trim().replace(/^PLatinum/, 'Platinum');
+  return /rare$|rare \(|^(common|starfoil|short print|super short print|extra secret)$/i.test(rarity) ? rarity : '';
+}
+
 /** "Effect Monster — Dragon", "Quick-Play Spell", "Skill Card". */
 function categoryOf({ type, race }: YgoprodeckCard): string {
   const kind = /^(Spell|Trap) Card$/.exec(type)?.[1];
   if (kind) return race ? `${race} ${kind}` : kind;
-  return race && /Monster/.test(type) ? `${type} — ${race}` : type;
+  const name = type.replace('XYZ', 'Xyz');
+  return race && /Monster/.test(type) ? `${name} — ${race}` : name;
 }
 
 function colorsOf({ type, attribute }: YgoprodeckCard): string[] {
@@ -41,7 +48,7 @@ function colorsOf({ type, attribute }: YgoprodeckCard): string[] {
 }
 
 function setCategory(name: string): SetCategory {
-  if (/promo|participation|prize|championship/i.test(name)) return 'promo';
+  if (/promo|participation|prize|championship|sneak peek|bonus|sweepstakes|collaboration/i.test(name)) return 'promo';
   return /starter deck|structure deck/i.test(name) ? 'starter' : 'expansion';
 }
 
@@ -54,16 +61,19 @@ export function buildYgoprodeckCatalog(cards: readonly YgoprodeckCard[], sets: r
   for (const card of cards) {
     const cardId = idFor('card', String(card.id));
     let printings = 0;
-    for (const { set_name: setName, set_code: number, set_rarity: rarity, set_rarity_code: rarityCode } of card.card_sets ?? []) {
+    for (const { set_name: setName, set_code: number, set_rarity: written, set_rarity_code: code } of card.card_sets ?? []) {
       if (OTHER_GAME.test(number)) continue;
+      const rarity = rarityOf(written);
       const setId = idFor('set', setName);
       const releasedAt = listed.get(setName)?.tcg_date ?? '';
       if (!usedSets.has(setId)) {
-        const code = (listed.get(setName)?.set_code || number.split('-')[0]).toUpperCase();
-        usedSets.set(setId, { id: setId, sourceId: setName, name: setName, code, category: setCategory(setName), releasedAt });
+        const setCode = (listed.get(setName)?.set_code || number.split('-')[0]).toUpperCase();
+        usedSets.set(setId, { id: setId, sourceId: setName, name: setName, code: setCode, category: setCategory(setName), releasedAt });
       }
       // One number can come in several rarities, and an anniversary set repeats the numbers of the first one.
-      const sourceId = [card.id, number, rarityCode?.replace(/[()]/g, '') || rarity, setName].join('|');
+      // The daily price files know the rarity by its code.
+      const key = [card.id, number, rarity && (code?.replace(/[()]/g, '') || rarity), setName].join('|');
+      const sourceId = (versions.get(key)?.rarity ?? rarity) === rarity ? key : `${key}|${rarity}`;
       printings += 1;
       versions.set(sourceId, {
         id: idFor('version', sourceId), sourceId, cardId, setId, collectorNumber: number, rarity,
