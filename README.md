@@ -20,7 +20,7 @@ Phones store the IDs of the cards people own, so an ID never just disappears. If
 
 ## Working on it
 
-Node.js 22.18 or newer. `npm ci`, `npm run check`, `node src/build.ts mtg`. Run "Publish catalogs" with `publish` off to try a build and look at its files.
+Node.js 22.18 or newer. `npm ci`, `npm run check`, `node src/build.ts mtg`. Run "Publish catalogs" with a game under `trial` to build only that game into a draft release.
 
 ## Legal
 

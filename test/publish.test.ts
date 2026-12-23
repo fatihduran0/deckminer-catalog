@@ -74,6 +74,15 @@ describe('keepIds', () => {
     assert.match(keepIds(catalog(many.slice(20)), catalog(many)).problems[0], /20 printings lost their ID/);
   });
 
+  it('finds a printing again when its set was renamed, but not in another rarity', () => {
+    const renamed = { ...catalog([version('v2', 'c1', '1')]), sets: [{ ...set('s1'), id: 's2' }] };
+    renamed.versions[0] = { ...renamed.versions[0], setId: 's2' };
+    const before = catalog([version('v1', 'c1', '1')]);
+    assert.deepEqual(keepIds(renamed, before).catalog.aliases, [{ oldId: 'v1', id: 'v2' }]);
+    before.versions[0].rarity = 'other';
+    assert.deepEqual(keepIds(renamed, before).catalog.aliases, []);
+  });
+
   it('does not count printings that were retired before', () => {
     const many = Array.from({ length: 40 }, (_, index) => ({ ...version(`v${index}`, 'c1', String(index)), retired: index > 0 }));
     assert.deepEqual(keepIds(catalog(many.slice(0, 1)), catalog(many)).problems, []);
@@ -86,7 +95,7 @@ describe('manifest', () => {
 
   it('publishes a new file and keeps the game that failed', () => {
     const { manifest, states, changed } = mergeManifest('two', { mtg: entry('c') }, previous);
-    assert.deepEqual([manifest.games, states, changed], [{ mtg: entry('c'), pokemon: entry('b') }, { mtg: 'new', pokemon: 'kept' }, true]);
+    assert.deepEqual([manifest.games, states, changed], [{ mtg: entry('c'), pokemon: entry('b') }, { mtg: 'new', pokemon: 'kept', yugioh: 'missing' }, true]);
   });
 
   it('has nothing to publish when the files are the same', () => {

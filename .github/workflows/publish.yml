@@ -8,10 +8,11 @@ on:
     - cron: '41 4 * * 2'
   workflow_dispatch:
     inputs:
-      publish:
-        description: 'Publish the result. Off: only build, and keep the files with this run for a look'
-        type: boolean
-        default: true
+      trial:
+        description: 'Build one game into a draft release for a look, and publish nothing'
+        type: choice
+        options: ['', mtg, pokemon, yugioh]
+        default: ''
 
 concurrency:
   group: publish
@@ -23,7 +24,7 @@ permissions:
 
 env:
   GH_TOKEN: ${{ github.token }}
-  TRIAL: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+  TRIAL: ${{ inputs.trial }}
 
 jobs:
   publish:
@@ -45,16 +46,19 @@ jobs:
 
       - name: Build Magic
         id: mtg
+        if: env.TRIAL == '' || env.TRIAL == 'mtg'
         continue-on-error: true
         run: node src/build.ts mtg
 
       - name: Build Pokémon
         id: pokemon
+        if: env.TRIAL == '' || env.TRIAL == 'pokemon'
         continue-on-error: true
         run: node src/build.ts pokemon
 
       - name: Build Yu-Gi-Oh!
         id: yugioh
+        if: env.TRIAL == '' || env.TRIAL == 'yugioh'
         continue-on-error: true
         run: node src/build.ts yugioh
 
@@ -66,16 +70,12 @@ jobs:
           node src/manifest.ts "$tag" >> "$GITHUB_OUTPUT"
           cat out/manifest.json
 
-      - name: Keep the files of a trial build
-        if: env.TRIAL == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: trial
-          path: out/*
-          retention-days: 1
+      - name: Keep a trial build as a draft
+        if: env.TRIAL != ''
+        run: gh release create "trial-$TRIAL-$GITHUB_RUN_NUMBER" "out/$TRIAL.db.gz" "out/$TRIAL.json" --draft --title "Trial $TRIAL" --notes "Not published. Delete after a look."
 
       - name: Publish
-        if: steps.manifest.outputs.changed == 'true' && env.TRIAL != 'true'
+        if: steps.manifest.outputs.changed == 'true' && env.TRIAL == ''
         run: |
           gh release create "$TAG" --draft --title "$TAG" --notes "Data files for the DeckMiner app. See the README." --target "$GITHUB_SHA"
           gh release upload "$TAG" out/*.db out/*.db.gz out/manifest.json
@@ -85,7 +85,7 @@ jobs:
 
       # Ten releases back is far more than any phone needs.
       - name: Remove old releases
-        if: steps.manifest.outputs.changed == 'true' && env.TRIAL != 'true'
+        if: steps.manifest.outputs.changed == 'true' && env.TRIAL == ''
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[10:][] | .tag_name' |
             while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
