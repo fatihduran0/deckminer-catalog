@@ -1,0 +1,82 @@
+name: Publish catalogs
+
+# Builds every game each week and publishes one release when a file changed.
+# The app reads releases/latest/download/manifest.json, so a release goes public only when complete.
+
+on:
+  schedule:
+    - cron: '41 4 * * 2'
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The last files are needed to keep every ID alive. Only a repository without releases may go on without them.
+      - name: Fetch the last published catalogs
+        run: |
+          mkdir -p previous out
+          count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft | not)) | length')
+          if [ "$count" -gt 0 ]; then gh release download --dir previous; fi
+          ls -l previous
+
+      - name: Build Magic
+        id: mtg
+        continue-on-error: true
+        run: node src/build.ts mtg
+
+      - name: Build Pokémon
+        id: pokemon
+        continue-on-error: true
+        run: node src/build.ts pokemon
+
+      - name: Write the manifest
+        id: manifest
+        run: |
+          tag="catalog-$(date -u +%Y-%m-%d)-$GITHUB_RUN_NUMBER"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          node src/manifest.ts "$tag" >> "$GITHUB_OUTPUT"
+          cat out/manifest.json
+
+      - name: Publish
+        if: steps.manifest.outputs.changed == 'true'
+        run: |
+          gh release create "$TAG" --draft --title "$TAG" --notes "Data files for the DeckMiner app. See the README." --target "$GITHUB_SHA"
+          gh release upload "$TAG" out/*.db out/*.db.gz out/manifest.json
+          gh release edit "$TAG" --draft=false --latest
+        env:
+          TAG: ${{ steps.manifest.outputs.tag }}
+
+      # Ten releases back is far more than any phone needs.
+      - name: Remove old releases
+        if: steps.manifest.outputs.changed == 'true'
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[10:][] | .tag_name' |
+            while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
+
+      # GitHub stops schedules in public repositories after 60 days without a commit.
+      - name: Keep the schedule alive
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/enable"
+
+      - name: Report a game that could not be built
+        if: steps.mtg.outcome == 'failure' || steps.pokemon.outcome == 'failure'
+        run: |
+          echo "::error::Magic: ${{ steps.mtg.outcome }}, Pokémon: ${{ steps.pokemon.outcome }}. A game that failed kept its last file."
+          exit 1
