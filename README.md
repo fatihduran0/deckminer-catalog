@@ -10,7 +10,7 @@ This is not a card database for general use. The files hold only what DeckMiner 
 
 ## What is published
 
-Each release has one SQLite file per game (also compressed) and `manifest.json` with checksums, sizes, counts and dates, and `THIRD_PARTY_NOTICES.md` with the license of the TCGdex data. Files hold card names, sets, collector numbers, rarities, finishes, card types and colors. They hold no images, logos, card text or prices.
+Each release has one SQLite file per game (also compressed) and `manifest.json` with checksums, sizes, counts and dates, and `THIRD_PARTY_NOTICES.md` with the license of the TCGdex data. Files hold card names, sets, collector numbers, rarities, finishes, card types, colors, costs, the formats a card is legal in, and marks such as "draw" or "basic" that the job derives. They hold no images, logos, card text or prices.
 
 A job builds the files every week. It refuses a short download, broken links between rows, and a build in which many IDs changed at once. A game that fails keeps its last file.
 

@@ -19,6 +19,10 @@ const SCHEMA = `
     name TEXT NOT NULL, search_name TEXT NOT NULL,
     category TEXT NOT NULL, colors TEXT NOT NULL
   );
+  CREATE TABLE card_fact (
+    card_no INTEGER PRIMARY KEY REFERENCES card (no), mana_value REAL, color_identity TEXT NOT NULL,
+    legal_in TEXT NOT NULL, traits TEXT NOT NULL, evolves_from TEXT NOT NULL
+  );
   CREATE TABLE version (
     no INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, source_id TEXT NOT NULL,
     card_no INTEGER NOT NULL REFERENCES card (no), set_no INTEGER NOT NULL REFERENCES card_set (no),
@@ -72,6 +76,14 @@ export function fillCatalog(db: DatabaseSync, catalog: Catalog): void {
     cardNo.set(card.id, index + 1);
     addCard.run(index + 1, card.id, card.sourceId, card.name, normalizeSearchText(card.name), card.category, card.colors.join(' '));
   });
+
+  // Added on 24 December 2026. Apps that do not know the table read the rest as before, so the format stays.
+  const addFacts = db.prepare('INSERT INTO card_fact VALUES (?, ?, ?, ?, ?, ?)');
+  for (const { id, facts } of byId(catalog.cards)) {
+    if (facts) {
+      addFacts.run(cardNo.get(id)!, facts.manaValue, facts.colorIdentity.join(' '), facts.legalIn.join(' '), facts.traits.join(' '), facts.evolvesFrom);
+    }
+  }
 
   const addVersion = db.prepare('INSERT INTO version VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   byId(catalog.versions).forEach((version, index) => {
