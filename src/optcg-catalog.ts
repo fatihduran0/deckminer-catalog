@@ -111,10 +111,13 @@ export function buildOptcgCatalog(rows: readonly OptcgCard[], sourceUpdatedAt: s
   return { gameId: GAME, provider: PROVIDER, sourceUpdatedAt, aliases: [], sets, cards, versions };
 }
 
+/** Its server does not answer for minutes at a time (24 December 2026), so the tries are one, two and three of these apart. */
+const PAUSE_MS = 90_000;
+
 /** Two requests a week to a one-person server. */
 export async function downloadOptcgCatalog(): Promise<Catalog> {
   const startedAt = new Date().toISOString();
   const rows: OptcgCard[] = [];
-  for (const list of LISTS) rows.push(...((await fetchJson(`${API}/${list}/`)) as OptcgCard[]));
+  for (const list of LISTS) rows.push(...((await fetchJson(`${API}/${list}/`, PAUSE_MS)) as OptcgCard[]));
   return buildOptcgCatalog(rows, startedAt);
 }
