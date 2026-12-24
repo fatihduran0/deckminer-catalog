@@ -41,8 +41,8 @@ describe('price history', () => {
     const builder = new PriceHistoryBuilder('2026-12-22', new Map([['u1', 'abc'], ['u2', 'abc']]));
     const prices = {
       paper: {
-        tcgplayer: { currency: 'USD', retail: { normal: { '2026-12-21': 2, '2026-12-22': 2.1 }, foil: { '2026-12-22': 9 } } },
-        cardkingdom: { currency: 'USD', retail: { normal: { '2026-12-22': 3 } } },
+        cardmarket: { currency: 'EUR', retail: { normal: { '2026-12-21': 2, '2026-12-22': 2.1 }, foil: { '2026-12-22': 9 } } },
+        tcgplayer: { currency: 'USD', retail: { normal: { '2026-12-22': 3 } } },
       },
     };
     builder.add('u1', prices);
@@ -53,8 +53,8 @@ describe('price history', () => {
     const key = deckminerId('version', 'g_mtg', 'scryfall', 'abc').split('_').at(-1)!;
     const shard = JSON.parse(gunzipSync(builder.files().get(shardOf(key))!).toString()) as PriceShard;
     assert.equal(shard.first, '2026-09-24');
-    assert.deepEqual(Object.keys(shard.prices[key]), ['tcgplayer USD nonfoil', 'tcgplayer USD foil']);
-    assert.equal(shard.prices[key]['tcgplayer USD nonfoil'], `${','.repeat(88)}200,10`);
+    assert.deepEqual(Object.keys(shard.prices[key]), ['cardmarket EUR nonfoil', 'cardmarket EUR foil']);
+    assert.equal(shard.prices[key]['cardmarket EUR nonfoil'], `${','.repeat(88)}200,10`);
   });
 
   it('names files the way the app asks for them', () => {

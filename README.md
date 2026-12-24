@@ -12,7 +12,7 @@ This is not a card database for general use. The files hold only what DeckMiner 
 
 Each release has one SQLite file per game (also compressed) and `manifest.json` with checksums, sizes, counts and dates. Files hold card names, sets, collector numbers, rarities, finishes, card types and colors. They hold no images, logos, card text or prices.
 
-Magic's prices of the last 90 days are published apart from the catalogs, in 64 small files a day (`prices-…` releases; `prices.json` in the release `prices` names the newest one). They are read from [MTGJSON](https://mtgjson.com) (MIT License), which collects TCGplayer's prices in US dollars and Cardmarket's in euros. They are for reference: no offer, no advice.
+Magic's prices of the last 90 days are published apart from the catalogs, in 64 small files a day (`prices-…` releases; `prices.json` in the release `prices` names the newest one). They are read from [MTGJSON](https://mtgjson.com) (MIT License), which collects them from the markets. Only Cardmarket's prices, in euros, are used. They are for reference: no offer, no advice.
 
 A job builds the files every week. It refuses a short download, broken links between rows, and a build in which many IDs changed at once. A game that fails keeps its last file.
 

@@ -5,14 +5,15 @@ import { deckminerId } from './ids.ts';
 /** Raised when a file changes in a way an older app cannot read. */
 export const PRICE_FORMAT = 1;
 export const DAYS = 90;
-/** A phone downloads one of these when it opens a card, about 200 KB. The app computes the same number. */
+/** A phone downloads one of these when it opens a card, about 100 KB. The app computes the same number. */
 export const SHARDS = 64;
 export const shardOf = (key: string): number => parseInt(key.slice(0, 2), 16) % SHARDS;
 export const shardFile = (game: string, shard: number): string => `${game}-${shard.toString(16).padStart(2, '0')}.json.gz`;
 
 /** MTGJSON's names for a finish and ours. */
 const FINISHES: Record<string, string> = { normal: 'nonfoil', foil: 'foil', etched: 'etched' };
-const SELLERS = ['tcgplayer', 'cardmarket'] as const;
+/** Cardmarket lets anyone build its daily prices into an app. TCGplayer asks for written approval, so its prices stay out. */
+const SELLERS = ['cardmarket'] as const;
 
 type Prices = Record<string, number>;
 export interface MtgjsonPrices {
@@ -98,7 +99,7 @@ export class PriceHistoryBuilder {
 export function checkHistory({ printings, series }: Pick<PriceHistoryBuilder, 'printings' | 'series'>, lastDate: string, today: string): string[] {
   const problems: string[] = [];
   if (printings < 70_000) problems.push(`only ${printings} printings have a price (need 70000)`);
-  if (series < 200_000) problems.push(`only ${series} price series (need 200000)`);
+  if (series < 120_000) problems.push(`only ${series} price series (need 120000)`);
   const age = dayNumber(today) - dayNumber(lastDate);
   if (!(age >= 0 && age <= 7)) problems.push(`the last price is of ${lastDate}, ${age} days ago`);
   return problems;

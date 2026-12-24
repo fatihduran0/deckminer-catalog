@@ -1,5 +1,5 @@
 // Builds the Magic price history: node src/build-prices.ts <release-tag>
-// Reads MTGJSON's prices of the last 90 days (MIT; TCGplayer in USD, Cardmarket in EUR) and writes one small
+// Reads MTGJSON's prices of the last 90 days (MIT; only Cardmarket's, in EUR) and writes one small
 // file per shard and prices.json to out-prices/. Exits with an error, writing nothing, when a check fails.
 // MTGJSON_DIR reads downloaded copies instead (AllPrices.json, AllIdentifiers.json).
 
