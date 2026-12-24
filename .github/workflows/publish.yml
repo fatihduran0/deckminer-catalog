@@ -40,7 +40,7 @@ jobs:
       - name: Fetch the last published catalogs
         run: |
           mkdir -p previous out
-          count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select(.draft | not)) | length')
+          count=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq 'map(select((.draft | not) and (.tag_name | startswith("catalog-")))) | length')
           if [ "$count" -gt 0 ]; then gh release download --pattern '*' --dir previous; fi
           ls -l previous
 
@@ -87,7 +87,7 @@ jobs:
       - name: Remove old releases
         if: steps.manifest.outputs.changed == 'true' && env.TRIAL == ''
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[10:][] | .tag_name' |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq 'map(select(.tag_name | startswith("catalog-"))) | .[10:][] | .tag_name' |
             while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
 
       # GitHub stops schedules in public repositories after 60 days without a commit.

@@ -6,7 +6,7 @@ import { downloadYgoprodeckCatalog } from './ygoprodeck-catalog.ts';
 export interface Source {
   name: string;
   url: string;
-  /** Card facts only. Images, logos and prices are not approved and never enter a catalog. */
+  /** Card facts only. Images, logos and prices are not approved and never enter a catalog. Prices have files of their own (price-history.ts). */
   metadataApprovedOn: string;
   minimums: CatalogMinimums;
   download: () => Promise<Catalog>;

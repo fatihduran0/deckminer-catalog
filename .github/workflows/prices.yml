@@ -1,0 +1,49 @@
+name: Publish price history
+
+# Builds Magic's prices of the last 90 days once a day. The files go to a release of their own; prices.json in the
+# release "prices" names it, so a phone never sees half a day. "Latest" stays with the card catalogs.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build
+        run: |
+          tag="prices-$(date -u +%Y-%m-%d)-$GITHUB_RUN_NUMBER"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          node src/build-prices.ts "$tag"
+
+      - name: Publish
+        run: |
+          gh release create "$TAG" --draft --latest=false --title "$TAG" --notes "Data files for the DeckMiner app. See the README." --target "$GITHUB_SHA"
+          gh release upload "$TAG" out-prices/*.json.gz
+          gh release edit "$TAG" --draft=false --latest=false
+          gh release view prices >/dev/null 2>&1 || gh release create prices --latest=false --title "Price index" --notes "Names the release with the newest prices."
+          gh release upload prices out-prices/prices.json --clobber
+
+      # A phone that read the index yesterday still finds its files.
+      - name: Remove old price releases
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' | grep '^prices-' | sort -r | tail -n +6 |
+            while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
