@@ -40,7 +40,7 @@ export function rolesOf(typeLine: string, rulesText: string): string[] {
 
   const wipes = has('(?:destroy|exile) (?:all|each) (?:[a-z-]+,? ){0,3}?(?:permanent|creature|artifact|enchantment|planeswalker)s?(?! cards?\\b)')
     || has('deals? (?:\\w+|\\d+) damage to each (?:other )?creature') || has('(?:all|each) (?:other )?creatures? gets? -')
-    || has('return (?:all|each) (?:other )?(?:nonland permanents?|creatures?) ');
+    || has('return (?:all|each) (?:other )?(?:nonland permanents?|creatures?)\\b(?! cards?\\b)');
   if (wipes) roles.push('wipe');
 
   const answers = has(`(?:destroy|exile) (?:up to \\w+ )?(?:other |another )?target ${PERMANENT}`)

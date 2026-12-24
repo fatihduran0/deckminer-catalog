@@ -184,6 +184,13 @@ describe('card facts', () => {
     assert.deepEqual(facts({ ...energy, name: 'Double Turbo Energy', energyType: 'Special', rarity: 'ACE SPEC Rare' }).traits, ['special-energy', 'ace-spec']);
   });
 
+  it('fills a gap in the record of one printing from another', () => {
+    const boss = (id: string, set: string, extra: object) => ({ id, localId: '1', name: 'Boss’s Orders', category: 'Trainer', set: { id: set }, ...extra });
+    const catalog = buildTcgdexCatalog([boss('a', 'base1', {}), boss('b', 'base4', { trainerType: 'Supporter', legal: { standard: true } })], pokemonSets, '');
+    assert.deepEqual([catalog.cards[0].facts?.traits, catalog.cards[0].facts?.legalIn], [['supporter'], ['standard']]);
+    assert.deepEqual(rolesOf('Instant', 'Return each creature card with mana value 2 or less from your graveyard to the battlefield.'), []);
+  });
+
   it('writes facts beside the cards and refuses a day on which nothing is legal', () => {
     const catalog = buildScryfallCatalog([printing('p1', { cmc: 1, color_identity: ['R'], legalities: { commander: 'legal' } })], magicSets, '');
     const db = new DatabaseSync(':memory:');

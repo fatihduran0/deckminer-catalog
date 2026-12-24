@@ -1,6 +1,6 @@
 import { fetchJson } from './fetch-json.ts';
 import { deckminerId, type Kind } from './ids.ts';
-import { joinLegality, type CardFacts, type Catalog, type CatalogCard, type CatalogSet, type CatalogVersion } from './model.ts';
+import { joinFacts, type CardFacts, type Catalog, type CatalogCard, type CatalogSet, type CatalogVersion } from './model.ts';
 
 const GAME = 'g_pokemon';
 const PROVIDER = 'tcgdex';
@@ -109,7 +109,7 @@ export function buildTcgdexCatalog(cards: readonly TcgdexCard[], sets: readonly 
       };
       byKey.set(key, card);
     } else {
-      card.facts = joinLegality(card.facts!, pokemonFacts(printing));
+      card.facts = joinFacts(card.facts!, pokemonFacts(printing));
     }
     usedSets.add(printing.set.id);
     versions.push({

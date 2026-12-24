@@ -5,7 +5,7 @@ import { createGunzip } from 'node:zlib';
 import { fetchJson, fetchPatiently } from './fetch-json.ts';
 import { deckminerId, type Kind } from './ids.ts';
 import { magicFacts, type MagicRules } from './magic-facts.ts';
-import { joinLegality, type Catalog, type CatalogCard, type CatalogVersion, type SetCategory } from './model.ts';
+import { joinFacts, type Catalog, type CatalogCard, type CatalogVersion, type SetCategory } from './model.ts';
 
 const GAME = 'g_mtg';
 const PROVIDER = 'scryfall';
@@ -87,7 +87,7 @@ export function buildScryfallCatalog(printings: Iterable<ScryfallCard>, sets: re
     const known = cards.get(card.id);
     if (!known) cards.set(card.id, card);
     // Gold-bordered and oversized printings are legal nowhere; the card is, if one printing is.
-    else known.facts = joinLegality(known.facts!, card.facts!);
+    else known.facts = joinFacts(known.facts!, card.facts!);
     usedSets.add(printing.set_id);
     versions.push({
       id: idFor('version', printing.id),

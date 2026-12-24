@@ -38,8 +38,20 @@ export interface CardFacts {
   evolvesFrom: string;
 }
 
-/** A card is legal where one of its printings is. */
-export const joinLegality = (a: CardFacts, b: CardFacts): CardFacts => ({ ...a, legalIn: [...new Set([...a.legalIn, ...b.legalIn])].sort() });
+/**
+ * What several printings say about one card. It is legal where one of them is, and what the record of one printing
+ * leaves out can stand in another.
+ */
+export function joinFacts(a: CardFacts, b: CardFacts): CardFacts {
+  const traits = [...new Set([...a.traits, ...b.traits])];
+  const isStageKnown = traits.some((trait) => /^(basic|stage-\d)$/.test(trait));
+  return {
+    ...a,
+    legalIn: [...new Set([...a.legalIn, ...b.legalIn])].sort(),
+    traits: isStageKnown ? traits.filter((trait) => trait !== 'other-stage') : traits,
+    evolvesFrom: a.evolvesFrom || b.evolvesFrom,
+  };
+}
 
 /** One printing of a card. `sourceId` is also the key the daily price files use. */
 export interface CatalogVersion {
