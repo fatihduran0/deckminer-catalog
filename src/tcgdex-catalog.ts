@@ -1,6 +1,6 @@
 import { fetchJson } from './fetch-json.ts';
 import { deckminerId, type Kind } from './ids.ts';
-import type { Catalog, CatalogCard, CatalogSet, CatalogVersion } from './model.ts';
+import { joinFacts, type CardFacts, type Catalog, type CatalogCard, type CatalogSet, type CatalogVersion } from './model.ts';
 
 const GAME = 'g_pokemon';
 const PROVIDER = 'tcgdex';
@@ -21,6 +21,10 @@ interface TcgdexCard {
   hp?: number;
   types?: string[];
   stage?: string;
+  evolveFrom?: string;
+  trainerType?: string;
+  energyType?: string;
+  legal?: Record<string, boolean>;
   attacks?: { name?: string; cost?: string[]; damage?: string | number }[];
   abilities?: { name?: string }[];
 }
@@ -60,6 +64,28 @@ export function gameplayKey(card: TcgdexCard): string {
   ]);
 }
 
+const STAGES: Record<string, string> = { Basic: 'basic', Stage1: 'stage-1', Stage2: 'stage-2' };
+
+export function pokemonFacts(card: TcgdexCard): CardFacts {
+  const traits: string[] = [];
+  if (card.category === 'Pokemon') traits.push(STAGES[card.stage ?? ''] ?? 'other-stage');
+  if (card.category === 'Trainer' && card.trainerType) traits.push(card.trainerType.toLowerCase().replace(/ /g, '-'));
+  // Nine kinds of basic Energy may be in a deck in any number. The provider calls them Normal, so the name has to agree.
+  const isBasicEnergy = card.category === 'Energy' && card.energyType !== 'Special'
+    && /^(basic )?(grass|fire|water|lightning|psychic|fighting|darkness|metal|fairy) energy$/i.test(card.name);
+  if (card.category === 'Energy') traits.push(isBasicEnergy ? 'basic-energy' : 'special-energy');
+  if (/ACE SPEC/i.test(card.rarity ?? '')) traits.push('ace-spec');
+  if (/^Radiant /.test(card.name)) traits.push('radiant');
+  return {
+    manaValue: null,
+    colorIdentity: [],
+    // Basic Energy carries no regulation mark and never rotates.
+    legalIn: isBasicEnergy || card.legal?.standard ? ['standard'] : [],
+    traits,
+    evolvesFrom: card.evolveFrom ?? '',
+  };
+}
+
 export function buildTcgdexCatalog(cards: readonly TcgdexCard[], sets: readonly TcgdexSet[], sourceUpdatedAt: string): Catalog {
   const releasedAt = new Map(sets.map((set) => [set.id, set.releaseDate ?? '']));
   // The oldest printing gives the card its ID, so a reprint never changes it. No date counts as newest.
@@ -79,8 +105,11 @@ export function buildTcgdexCatalog(cards: readonly TcgdexCard[], sets: readonly 
         name: printing.name,
         category: printing.category,
         colors: printing.types ?? [],
+        facts: pokemonFacts(printing),
       };
       byKey.set(key, card);
+    } else {
+      card.facts = joinFacts(card.facts!, pokemonFacts(printing));
     }
     usedSets.add(printing.set.id);
     versions.push({

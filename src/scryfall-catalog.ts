@@ -4,7 +4,8 @@ import { createGunzip } from 'node:zlib';
 
 import { fetchJson, fetchPatiently } from './fetch-json.ts';
 import { deckminerId, type Kind } from './ids.ts';
-import type { Catalog, CatalogCard, CatalogVersion, SetCategory } from './model.ts';
+import { magicFacts, type MagicRules } from './magic-facts.ts';
+import { joinFacts, type Catalog, type CatalogCard, type CatalogVersion, type SetCategory } from './model.ts';
 
 const GAME = 'g_mtg';
 const PROVIDER = 'scryfall';
@@ -12,12 +13,14 @@ const idFor = (kind: Kind, externalId: string) => deckminerId(kind, GAME, PROVID
 
 interface ScryfallFace {
   name: string;
+  oracle_text?: string;
+  power?: string;
   oracle_id?: string;
   type_line?: string;
   colors?: string[];
 }
 
-interface ScryfallCard extends ScryfallFace {
+interface ScryfallCard extends ScryfallFace, MagicRules {
   id: string;
   lang: string;
   layout: string;
@@ -27,7 +30,7 @@ interface ScryfallCard extends ScryfallFace {
   rarity: string;
   finishes: string[];
   released_at: string;
-  card_faces?: ScryfallFace[];
+  card_faces?: (ScryfallFace & Pick<MagicRules, 'cmc'>)[];
 }
 
 interface ScryfallSet {
@@ -68,6 +71,8 @@ function cardOf(printing: ScryfallCard): CatalogCard | null {
     name: face.name,
     category: face.type_line ?? printing.card_faces?.[0]?.type_line ?? '',
     colors: [...new Set(colors)],
+    // The sides of a reversible card are whole cards; only one of them counts.
+    facts: magicFacts(printing.oracle_id ? printing : { ...printing, ...face, card_faces: undefined }),
   };
 }
 
@@ -79,7 +84,10 @@ export function buildScryfallCatalog(printings: Iterable<ScryfallCard>, sets: re
   for (const printing of printings) {
     const card = cardOf(printing);
     if (!card) throw new Error(`printing ${printing.id} (${printing.name}) names no card`);
-    if (!cards.has(card.id)) cards.set(card.id, card);
+    const known = cards.get(card.id);
+    if (!known) cards.set(card.id, card);
+    // Gold-bordered and oversized printings are legal nowhere; the card is, if one printing is.
+    else known.facts = joinFacts(known.facts!, card.facts!);
     usedSets.add(printing.set_id);
     versions.push({
       id: idFor('version', printing.id),

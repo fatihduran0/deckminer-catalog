@@ -17,6 +17,11 @@ export function checkCatalog(catalog: Catalog, minimums: CatalogMinimums): strin
     report(`${kind} share an ID`, rows.filter(({ id }) => seen.size === seen.add(id).size).map(({ sourceId }) => sourceId));
   }
 
+  for (const [format, least] of Object.entries(minimums.legal ?? {})) {
+    const count = catalog.cards.filter(({ facts }) => facts?.legalIn.includes(format)).length;
+    if (count < least) problems.push(`only ${count} cards legal in ${format} (need ${least})`);
+  }
+
   const sets = new Set(catalog.sets.map(({ id }) => id));
   const cards = new Set(catalog.cards.map(({ id }) => id));
   const printed = new Set(catalog.versions.map(({ cardId }) => cardId));
