@@ -7,6 +7,4 @@ import type { Game } from './sources.ts';
 export const WITHDRAWN: readonly Game[] = [
   // Never published. Waits for YGOPRODeck's written answer on redistribution (held on 24 December 2026).
   'yugioh',
-  // Never published. Waits for a review of a trial build, because published IDs can never change (24 December 2026).
-  'onepiece',
 ];
