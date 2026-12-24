@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
 
+import { fillCatalog } from '../src/catalog-file.ts';
 import { checkCatalog } from '../src/check-catalog.ts';
+import { magicFacts, rolesOf } from '../src/magic-facts.ts';
 import { buildScryfallCatalog, readScryfallLine } from '../src/scryfall-catalog.ts';
-import { buildTcgdexCatalog, gameplayKey } from '../src/tcgdex-catalog.ts';
+import { buildTcgdexCatalog, gameplayKey, pokemonFacts } from '../src/tcgdex-catalog.ts';
 import { buildYgoprodeckCatalog } from '../src/ygoprodeck-catalog.ts';
 
 const NONE = { sets: 0, cards: 0, versions: 0 };
@@ -133,5 +136,59 @@ describe('checkCatalog', () => {
     catalog.cards[0].name = ' ';
     const problems = checkCatalog(catalog, NONE).join('\n');
     for (const text of ['versions share an ID', 'without their set', 'without their card', 'names missing']) assert.ok(problems.includes(text), text);
+  });
+});
+
+describe('card facts', () => {
+  const roles = (type_line: string, oracle_text: string) => rolesOf(type_line, oracle_text);
+
+  it('reads what a Magic card does from its text', () => {
+    assert.deepEqual(roles('Artifact', '{T}: Add {C}{C}.'), ['ramp']);
+    assert.deepEqual(roles('Sorcery', 'Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.'), ['ramp']);
+    assert.deepEqual(roles('Land', '{T}: Add {G}.'), []);
+    assert.deepEqual(roles('Enchantment', 'Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.'), ['draw']);
+    assert.deepEqual(roles('Instant', 'Counter target spell.'), ['removal']);
+    assert.deepEqual(roles('Instant', 'Destroy target nonartifact creature.'), ['removal']);
+    assert.deepEqual(roles('Sorcery', 'Choose one —\n• Destroy all Dragon creatures.\n• Destroy all non-Dragon creatures.'), ['wipe']);
+    assert.deepEqual(roles('Instant', 'Permanents you control gain hexproof and indestructible until end of turn.'), []);
+    assert.deepEqual(roles('Creature — Elf', 'Vigilance (Attacking doesn’t destroy target creature.)'), []);
+  });
+
+  it('knows who may lead a Commander deck', () => {
+    const traits = (extra: object) => magicFacts({ oracle_text: '', ...extra }).traits;
+    assert.deepEqual(traits({ type_line: 'Legendary Creature — Human' }), ['commander']);
+    assert.deepEqual(traits({ type_line: 'Creature — Human' }), []);
+    assert.deepEqual(traits({ type_line: 'Legendary Artifact — Vehicle', power: '5' }), ['commander']);
+    assert.deepEqual(traits({ type_line: 'Legendary Artifact — Equipment' }), []);
+    assert.deepEqual(traits({ type_line: 'Legendary Planeswalker — Teferi', oracle_text: 'Teferi can be your commander.' }), ['commander']);
+    assert.deepEqual(traits({ type_line: 'Legendary Creature — Human', keywords: ['Partner'] }), ['commander', 'pair']);
+    assert.ok(traits({ type_line: 'Legendary Creature — Human', oracle_text: 'Rulebreaker — A deck with this commander can have Angel cards of any color identity.' }).includes('rulebreaker'));
+    assert.deepEqual(traits({ type_line: 'Creature — Rat', oracle_text: 'A deck can have any number of cards named Rat Colony.' }), ['many-copies']);
+  });
+
+  it('counts a card as legal when one printing is', () => {
+    const { cards } = buildScryfallCatalog([
+      printing('gold', { legalities: { commander: 'not_legal' } }), printing('p1', { cmc: 1, legalities: { commander: 'legal', standard: 'not_legal' } }),
+    ], magicSets, '');
+    assert.deepEqual(cards[0].facts?.legalIn, ['commander']);
+  });
+
+  it('reads stages, trainers and energy of Pokémon', () => {
+    const facts = (extra: object) => pokemonFacts({ ...pokemon('x', 'base1'), ...extra } as Parameters<typeof pokemonFacts>[0]);
+    assert.deepEqual(facts({ stage: 'Stage1', evolveFrom: 'Pichu', legal: { standard: true } }), {
+      manaValue: null, colorIdentity: [], legalIn: ['standard'], traits: ['stage-1'], evolvesFrom: 'Pichu',
+    });
+    assert.deepEqual(facts({ category: 'Trainer', trainerType: 'Supporter' }).traits, ['supporter']);
+    const energy = { category: 'Energy', stage: undefined, energyType: 'Normal' };
+    assert.deepEqual([facts({ ...energy, name: 'Fire Energy' }).traits, facts({ ...energy, name: 'Fire Energy' }).legalIn], [['basic-energy'], ['standard']]);
+    assert.deepEqual(facts({ ...energy, name: 'Double Turbo Energy', energyType: 'Special', rarity: 'ACE SPEC Rare' }).traits, ['special-energy', 'ace-spec']);
+  });
+
+  it('writes facts beside the cards and refuses a day on which nothing is legal', () => {
+    const catalog = buildScryfallCatalog([printing('p1', { cmc: 1, color_identity: ['R'], legalities: { commander: 'legal' } })], magicSets, '');
+    const db = new DatabaseSync(':memory:');
+    fillCatalog(db, catalog);
+    assert.deepEqual({ ...db.prepare('SELECT * FROM card_fact').get() }, { card_no: 1, mana_value: 1, color_identity: 'R', legal_in: 'commander', traits: '', evolves_from: '' });
+    assert.deepEqual(checkCatalog(catalog, { ...NONE, legal: { standard: 1 } }), ['only 0 cards legal in standard (need 1)']);
   });
 });

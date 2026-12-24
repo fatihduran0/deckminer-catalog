@@ -6,7 +6,7 @@ import { downloadYgoprodeckCatalog } from './ygoprodeck-catalog.ts';
 export interface Source {
   name: string;
   url: string;
-  /** Card facts only. Images, logos and prices are not approved and never enter a catalog. */
+  /** Card facts only: names, sets, numbers, types, costs, legality and what kind of card it is. Images, logos and prices are not approved and never enter a catalog. */
   metadataApprovedOn: string;
   minimums: CatalogMinimums;
   download: () => Promise<Catalog>;
@@ -17,14 +17,14 @@ export const SOURCES = {
     name: 'Scryfall',
     url: 'https://scryfall.com',
     metadataApprovedOn: '2026-12-23',
-    minimums: { sets: 500, cards: 25_000, versions: 80_000 },
+    minimums: { sets: 500, cards: 25_000, versions: 80_000, legal: { commander: 25_000, standard: 1_000 } },
     download: downloadScryfallCatalog,
   },
   pokemon: {
     name: 'TCGdex',
     url: 'https://tcgdex.dev',
     metadataApprovedOn: '2026-12-23',
-    minimums: { sets: 150, cards: 8_000, versions: 17_000 },
+    minimums: { sets: 150, cards: 8_000, versions: 17_000, legal: { standard: 500 } },
     download: downloadTcgdexCatalog,
   },
   yugioh: {

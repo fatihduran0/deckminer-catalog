@@ -21,7 +21,25 @@ export interface CatalogCard {
   category: string;
   /** Color or type names, in the provider's order. */
   colors: string[];
+  /** For checking and describing decks. Missing for a card the provider no longer lists. */
+  facts?: CardFacts;
 }
+
+/** What deck rules and Deck Insights need to know about a card. Never its text. */
+export interface CardFacts {
+  /** Magic only. */
+  manaValue: number | null;
+  colorIdentity: string[];
+  /** Formats the card is legal in on the day of the source. */
+  legalIn: string[];
+  /** Plain words the app knows: `ramp`, `commander`, `basic`, `supporter`. */
+  traits: string[];
+  /** Pokémon only: the name of the card it evolves from. */
+  evolvesFrom: string;
+}
+
+/** A card is legal where one of its printings is. */
+export const joinLegality = (a: CardFacts, b: CardFacts): CardFacts => ({ ...a, legalIn: [...new Set([...a.legalIn, ...b.legalIn])].sort() });
 
 /** One printing of a card. `sourceId` is also the key the daily price files use. */
 export interface CatalogVersion {
@@ -59,4 +77,6 @@ export interface CatalogMinimums {
   sets: number;
   cards: number;
   versions: number;
+  /** Cards legal in a format. A renamed field at the provider would make every deck illegal. */
+  legal?: Record<string, number>;
 }
