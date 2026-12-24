@@ -28,6 +28,10 @@ Card facts come from [Scryfall](https://scryfall.com). Scryfall does not endorse
 
 Card facts come from [YGOPRODeck](https://ygoprodeck.com). YGOPRODeck does not endorse DeckMiner.
 
+## OPTCG API (`onepiece.db`)
+
+Card facts come from [OPTCG API](https://optcgapi.com). OPTCG API does not endorse DeckMiner.
+
 ## Owners of the games
 
 See "Legal" in [README.md](README.md).

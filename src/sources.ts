@@ -1,4 +1,5 @@
 import type { Catalog, CatalogMinimums } from './model.ts';
+import { downloadOptcgCatalog } from './optcg-catalog.ts';
 import { downloadScryfallCatalog } from './scryfall-catalog.ts';
 import { downloadTcgdexCatalog } from './tcgdex-catalog.ts';
 import { downloadYgoprodeckCatalog } from './ygoprodeck-catalog.ts';
@@ -33,6 +34,13 @@ export const SOURCES = {
     metadataApprovedOn: '2026-12-23',
     minimums: { sets: 500, cards: 10_000, versions: 30_000 },
     download: downloadYgoprodeckCatalog,
+  },
+  onepiece: {
+    name: 'OPTCG API',
+    url: 'https://optcgapi.com',
+    metadataApprovedOn: '2026-12-24',
+    minimums: { sets: 55, cards: 2_800, versions: 4_400 },
+    download: downloadOptcgCatalog,
   },
 } as const satisfies Record<string, Source>;
 
