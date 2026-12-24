@@ -7,6 +7,7 @@ This is not a card database for general use. The files hold only what DeckMiner 
 - Magic: The Gathering: [Scryfall](https://scryfall.com/docs/api)
 - Pokémon TCG: [TCGdex](https://tcgdex.dev)
 - Yu-Gi-Oh!: [YGOPRODeck](https://ygoprodeck.com/api-guide/) (built, not published yet)
+- One Piece Card Game: [OPTCG API](https://optcgapi.com) (built, not published yet; booster sets and starter decks, no promo or DON!! cards)
 
 ## What is published
 
@@ -38,7 +39,7 @@ Node.js 22.18 or newer. `npm ci`, `npm run check`, `node src/build.ts mtg`. Run 
 
 DeckMiner is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 
-DeckMiner is not produced by, endorsed by, supported by, or affiliated with Nintendo, The Pokémon Company, Creatures, GAME FREAK, Konami, 4K Media, Scryfall, TCGdex or YGOPRODeck. Card names are used only to identify cards.
+DeckMiner is not produced by, endorsed by, supported by, or affiliated with Nintendo, The Pokémon Company, Creatures, GAME FREAK, Konami, 4K Media, Bandai, Shueisha, Toei Animation, Scryfall, TCGdex, YGOPRODeck or OPTCG API. Card names are used only to identify cards.
 
 Licenses and notices of the data sources: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

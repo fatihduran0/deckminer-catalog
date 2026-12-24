@@ -1,6 +1,6 @@
 /** What an ID belongs to: a card as players name it, one printing of it, or a set. */
 export type Kind = 'card' | 'version' | 'set';
-export type GameId = 'g_mtg' | 'g_pokemon' | 'g_yugioh';
+export type GameId = 'g_mtg' | 'g_pokemon' | 'g_yugioh' | 'g_onepiece';
 
 const PREFIX: Record<Kind, string> = { card: 'ci', version: 'cv', set: 'cs' };
 

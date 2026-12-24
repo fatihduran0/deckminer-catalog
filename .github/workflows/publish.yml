@@ -11,7 +11,7 @@ on:
       trial:
         description: 'Build one game into a draft release for a look, and publish nothing'
         type: choice
-        options: ['', mtg, pokemon, yugioh]
+        options: ['', mtg, pokemon, yugioh, onepiece]
         default: ''
 
 concurrency:
@@ -62,6 +62,12 @@ jobs:
         continue-on-error: true
         run: node src/build.ts yugioh
 
+      - name: Build One Piece
+        id: onepiece
+        if: env.TRIAL == '' || env.TRIAL == 'onepiece'
+        continue-on-error: true
+        run: node src/build.ts onepiece
+
       - name: Write the manifest
         id: manifest
         run: |
@@ -95,7 +101,7 @@ jobs:
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/enable"
 
       - name: Report a game that could not be built
-        if: steps.mtg.outcome == 'failure' || steps.pokemon.outcome == 'failure' || steps.yugioh.outcome == 'failure'
+        if: steps.mtg.outcome == 'failure' || steps.pokemon.outcome == 'failure' || steps.yugioh.outcome == 'failure' || steps.onepiece.outcome == 'failure'
         run: |
-          echo "::error::Magic: ${{ steps.mtg.outcome }}, Pokémon: ${{ steps.pokemon.outcome }}, Yu-Gi-Oh!: ${{ steps.yugioh.outcome }}. A game that failed kept its last file."
+          echo "::error::Magic: ${{ steps.mtg.outcome }}, Pokémon: ${{ steps.pokemon.outcome }}, Yu-Gi-Oh!: ${{ steps.yugioh.outcome }}, One Piece: ${{ steps.onepiece.outcome }}. A game that failed kept its last file."
           exit 1

@@ -101,7 +101,7 @@ describe('manifest', () => {
 
   it('publishes a new file and keeps the game that failed', () => {
     const { manifest, states, changed } = mergeManifest('two', { mtg: entry('c') }, previous, []);
-    assert.deepEqual([manifest.games, states, changed], [{ mtg: entry('c'), pokemon: entry('b') }, { mtg: 'new', pokemon: 'kept', yugioh: 'missing' }, true]);
+    assert.deepEqual([manifest.games, states, changed], [{ mtg: entry('c'), pokemon: entry('b') }, { mtg: 'new', pokemon: 'kept', yugioh: 'missing', onepiece: 'missing' }, true]);
   });
 
   it('has nothing to publish when the files are the same', () => {
