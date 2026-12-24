@@ -6,7 +6,7 @@ This is not a card database for general use. The files hold only what DeckMiner 
 
 - Magic: The Gathering: [Scryfall](https://scryfall.com/docs/api)
 - Pokémon TCG: [TCGdex](https://tcgdex.dev)
-- Yu-Gi-Oh!: [YGOPRODeck](https://ygoprodeck.com/api-guide/)
+- Yu-Gi-Oh!: [YGOPRODeck](https://ygoprodeck.com/api-guide/) (built, not published yet)
 
 ## What is published
 
@@ -17,6 +17,18 @@ A job builds the files every week. It refuses a short download, broken links bet
 ## IDs stay
 
 Phones store the IDs of the cards people own, so an ID never just disappears. If a source replaces an ID, the file has an alias from the old one. If a source drops a printing, it stays and is marked as retired.
+
+## Withdrawing a game
+
+If a rights holder objects, a game can leave every phone without an app update.
+
+1. Save the game's last `.db` file somewhere private. It is the only record of retired cards and old IDs.
+2. Add the game to `WITHDRAWN` in `src/withdrawn.ts`, merge, and run "Publish catalogs".
+3. Delete the game's `.db` and `.db.gz` from the older releases. They stay public until then.
+
+A phone deletes its file at its next check: at the next start with a connection, or within a day. The cards a player owns stay in the collection. App versions older than this rule only stop getting updates.
+
+To bring the game back, first upload the saved `.db` to the latest release, so that every ID is kept. Then take the game out of `WITHDRAWN` and run the job.
 
 ## Working on it
 

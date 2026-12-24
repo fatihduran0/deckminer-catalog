@@ -11,9 +11,15 @@ import { checkCatalog } from './check-catalog.ts';
 import { keepIds } from './keep-ids.ts';
 import type { GameEntry } from './manifest.ts';
 import { GAMES, SOURCES, type Game } from './sources.ts';
+import { WITHDRAWN } from './withdrawn.ts';
 
 async function main(game: Game) {
   if (!GAMES.includes(game)) throw new Error(`unknown game "${game}" (use ${GAMES.join(' or ')})`);
+  // A trial build is a draft nobody downloads, so a game that is held can still be looked at.
+  if (WITHDRAWN.includes(game) && process.env.TRIAL !== game) {
+    console.log(`${game} is withdrawn; nothing to build`);
+    return;
+  }
   const source = SOURCES[game];
 
   const downloaded = await source.download();
