@@ -100,11 +100,19 @@ describe('manifest', () => {
   const previous = { release: 'one', games: { mtg: entry('a'), pokemon: entry('b') } };
 
   it('publishes a new file and keeps the game that failed', () => {
-    const { manifest, states, changed } = mergeManifest('two', { mtg: entry('c') }, previous);
+    const { manifest, states, changed } = mergeManifest('two', { mtg: entry('c') }, previous, []);
     assert.deepEqual([manifest.games, states, changed], [{ mtg: entry('c'), pokemon: entry('b') }, { mtg: 'new', pokemon: 'kept', yugioh: 'missing' }, true]);
   });
 
   it('has nothing to publish when the files are the same', () => {
-    assert.equal(mergeManifest('two', { mtg: entry('a'), pokemon: entry('b') }, previous).changed, false);
+    assert.equal(mergeManifest('two', { mtg: entry('a'), pokemon: entry('b') }, previous, []).changed, false);
+  });
+
+  it('drops a withdrawn game, says so once, and takes it back', () => {
+    const { manifest, states, changed } = mergeManifest('two', { mtg: entry('a') }, previous, ['pokemon']);
+    assert.deepEqual([manifest.games, manifest.withdrawn, states.pokemon, changed], [{ mtg: entry('a') }, ['pokemon'], 'withdrawn', true]);
+    assert.equal(mergeManifest('three', { mtg: entry('a') }, manifest, ['pokemon']).changed, false);
+    const back = mergeManifest('four', { mtg: entry('a'), pokemon: entry('b') }, manifest, []);
+    assert.deepEqual([back.changed, back.manifest.withdrawn, back.states.pokemon], [true, [], 'new']);
   });
 });

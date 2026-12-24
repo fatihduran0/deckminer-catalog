@@ -5,6 +5,7 @@
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { GAMES } from './sources.ts';
+import { WITHDRAWN } from './withdrawn.ts';
 
 export interface GameEntry {
   format: number;
@@ -24,22 +25,32 @@ export interface GameEntry {
 export interface Manifest {
   release: string;
   games: Record<string, GameEntry>;
+  /** Games a phone must delete, not just stop updating. Releases before 24 December 2026 do not have it. */
+  withdrawn?: string[];
 }
 
-export type FileState = 'new' | 'kept' | 'missing';
+export type FileState = 'new' | 'kept' | 'missing' | 'withdrawn';
 
 /** A new file wins; a game without one keeps its published file. */
-export function mergeManifest(release: string, built: Record<string, GameEntry>, previous: Manifest | null) {
+export function mergeManifest(
+  release: string, built: Record<string, GameEntry>, previous: Manifest | null, withdrawn: readonly string[] = WITHDRAWN,
+) {
   const games: Record<string, GameEntry> = {};
   const states: Record<string, FileState> = {};
   for (const game of GAMES) {
+    if (withdrawn.includes(game)) {
+      states[game] = 'withdrawn';
+      continue;
+    }
     const last = previous?.games[game];
     const isNew = built[game] && built[game].sha256 !== last?.sha256;
     const entry = isNew ? built[game] : last;
     if (entry) games[game] = entry;
     states[game] = isNew ? 'new' : entry ? 'kept' : 'missing';
   }
-  return { manifest: { release, games } satisfies Manifest, states, changed: Object.values(states).includes('new') };
+  const isListNew = [...withdrawn].sort().join() !== [...(previous?.withdrawn ?? [])].sort().join();
+  const manifest: Manifest = { release, games, withdrawn: [...withdrawn] };
+  return { manifest, states, changed: isListNew || Object.values(states).includes('new') };
 }
 
 function readJson<T>(path: string): T | null {
