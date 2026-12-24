@@ -6,7 +6,7 @@ This is not a card database for general use. The files hold only what DeckMiner 
 
 - Magic: The Gathering: [Scryfall](https://scryfall.com/docs/api)
 - Pokémon TCG: [TCGdex](https://tcgdex.dev)
-- Yu-Gi-Oh!: [YGOPRODeck](https://ygoprodeck.com/api-guide/) (built, not published yet)
+- Yu-Gi-Oh!: [YGOPRODeck](https://ygoprodeck.com/api-guide/)
 - One Piece Card Game: [OPTCG API](https://optcgapi.com) (booster sets and starter decks, no promo or DON!! cards)
 
 ## What is published

@@ -24,7 +24,7 @@ The license covers TCGdex's own work. It gives no rights in Pokémon names, card
 
 Card facts come from [Scryfall](https://scryfall.com). Scryfall does not endorse DeckMiner. For Magic card data, use Scryfall itself.
 
-## YGOPRODeck (`yugioh.db`, not published yet)
+## YGOPRODeck (`yugioh.db`)
 
 Card facts come from [YGOPRODeck](https://ygoprodeck.com). YGOPRODeck does not endorse DeckMiner.
 
